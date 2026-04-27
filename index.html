@@ -1,0 +1,399 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2685.4">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">&lt;!DOCTYPE html&gt;</p>
+<p class="p1">&lt;html&gt;</p>
+<p class="p1">&lt;head&gt;</p>
+<p class="p1">&lt;meta charset="UTF-8"&gt;</p>
+<p class="p1">&lt;title&gt;Pandora Globe&lt;/title&gt;</p>
+<p class="p1">&lt;style&gt;</p>
+<p class="p1">*{margin:0;padding:0;box-sizing:border-box;}</p>
+<p class="p1">body{background:#000;overflow:hidden;font-family:Georgia,serif;}</p>
+<p class="p1">canvas{display:block;position:absolute;top:0;left:0;}</p>
+<p class="p1">#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);color:#aaa;font-size:13px;text-align:center;line-height:2;pointer-events:none;z-index:10;}</p>
+<p class="p1">#tooltip{position:fixed;background:#0a1f0e;border:1px solid #2aff88;color:#afffcc;font-size:13px;padding:7px 14px;border-radius:5px;display:none;pointer-events:none;letter-spacing:1px;z-index:10;}</p>
+<p class="p1">&lt;/style&gt;</p>
+<p class="p1">&lt;/head&gt;</p>
+<p class="p1">&lt;body&gt;</p>
+<p class="p1">&lt;canvas id="c"&gt;&lt;/canvas&gt;</p>
+<p class="p1">&lt;div id="hint"&gt;Press &lt;b style="color:#7fffd4"&gt;1&lt;/b&gt; zoom in &amp;nbsp;|&amp;nbsp; &lt;b style="color:#7fffd4"&gt;2&lt;/b&gt; zoom out &amp;nbsp;|&amp;nbsp; drag to rotate&lt;/div&gt;</p>
+<p class="p1">&lt;div id="tooltip"&gt;&lt;/div&gt;</p>
+<p class="p1">&lt;script&gt;</p>
+<p class="p1">const canvas=document.getElementById('c');</p>
+<p class="p1">const ctx=canvas.getContext('2d');</p>
+<p class="p1">canvas.width=innerWidth;canvas.height=innerHeight;</p>
+<p class="p2"><br></p>
+<p class="p1">let zoom=3.0,globeRotX=0.18,globeRotY=0,dragging=false,lastX=0,lastY=0,autoRot=true,mode='globe';</p>
+<p class="p2"><br></p>
+<p class="p1">window.addEventListener('resize',()=&gt;{canvas.width=innerWidth;canvas.height=innerHeight;draw();});</p>
+<p class="p1">canvas.addEventListener('mousedown',e=&gt;{dragging=true;lastX=e.clientX;lastY=e.clientY;autoRot=false;});</p>
+<p class="p1">window.addEventListener('mouseup',()=&gt;dragging=false);</p>
+<p class="p1">window.addEventListener('mousemove',e=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(!dragging)return;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(mode==='globe'){globeRotY+=(e.clientX-lastX)*0.005;globeRotX+=(e.clientY-lastY)*0.005;globeRotX=Math.max(-1.2,Math.min(1.2,globeRotX));}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>lastX=e.clientX;lastY=e.clientY;draw();</p>
+<p class="p1">});</p>
+<p class="p1">window.addEventListener('wheel',e=&gt;{e.preventDefault();zoom+=e.deltaY*0.004;zoom=Math.max(1.2,Math.min(6,zoom));draw();},{passive:false});</p>
+<p class="p1">window.addEventListener('keydown',e=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(e.key==='1'||e.code==='Digit1'){zoom=Math.max(1.2,zoom-0.5);draw();}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(e.key==='2'||e.code==='Digit2'){zoom=Math.min(6,zoom+0.5);draw();}</p>
+<p class="p1">});</p>
+<p class="p2"><br></p>
+<p class="p1">const continentShapes = [</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>name:'North America',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>labelLat:48, labelLon:-100,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>poly:[</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[70,-140],[72,-120],[70,-95],[60,-85],[55,-80],[48,-70],[44,-66],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[25,-80],[18,-88],[15,-85],[10,-83],[8,-77],[8,-75],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[20,-105],[22,-110],[28,-115],[30,-117],[38,-123],[48,-124],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[55,-130],[60,-145],[65,-168],[70,-165],[70,-140]</p>
+<p class="p1"><span class="Apple-converted-space">    </span>]</p>
+<p class="p1"><span class="Apple-converted-space">  </span>},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>name:'South America',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>labelLat:-15, labelLon:-60,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>poly:[</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[10,-75],[10,-63],[8,-62],[5,-52],[2,-50],[0,-48],[-5,-35],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-10,-37],[-15,-39],[-23,-43],[-30,-50],[-35,-57],[-40,-62],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-45,-65],[-50,-68],[-55,-68],[-56,-67],[-53,-70],[-45,-75],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-40,-72],[-30,-70],[-20,-70],[-15,-77],[-5,-80],[0,-78],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[5,-77],[10,-75]</p>
+<p class="p1"><span class="Apple-converted-space">    </span>]</p>
+<p class="p1"><span class="Apple-converted-space">  </span>},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>name:'Europe',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>labelLat:54, labelLon:15,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>poly:[</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[70,30],[68,20],[65,14],[62,5],[58,5],[55,8],[52,3],[50,2],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[45,0],[43,3],[40,0],[36,5],[36,15],[38,26],[40,28],[42,28],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[45,30],[48,38],[55,38],[58,28],[60,25],[65,22],[68,28],[70,30]</p>
+<p class="p1"><span class="Apple-converted-space">    </span>]</p>
+<p class="p1"><span class="Apple-converted-space">  </span>},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>name:'Africa',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>labelLat:5, labelLon:22,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>poly:[</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[36,10],[35,12],[30,32],[22,38],[12,44],[5,42],[0,42],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-5,40],[-10,38],[-18,35],[-26,33],[-35,18],[-35,27],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-30,30],[-20,35],[-10,40],[0,42],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[0,8],[-5,10],[-10,14],[-15,12],[-20,17],[-30,17],[-35,18],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-34,26],[-26,33],[-18,12],[-10,15],[0,9],[5,2],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[10,-3],[15,-17],[20,-17],[25,-15],[30,-10],[35,10],[36,10]</p>
+<p class="p1"><span class="Apple-converted-space">    </span>]</p>
+<p class="p1"><span class="Apple-converted-space">  </span>},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>name:'Asia',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>labelLat:50, labelLon:90,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>poly:[</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[70,30],[72,50],[73,80],[72,105],[68,140],[62,165],[55,160],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[50,140],[45,135],[40,128],[35,120],[25,120],[20,110],[10,105],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[5,100],[2,103],[0,105],[5,100],[10,78],[20,70],[25,62],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[30,48],[25,52],[20,58],[15,52],[10,45],[8,48],[10,50],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[28,56],[30,48],[35,38],[40,28],[42,28],[45,30],[48,38],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[55,38],[58,28],[60,25],[65,22],[68,28],[70,30]</p>
+<p class="p1"><span class="Apple-converted-space">    </span>]</p>
+<p class="p1"><span class="Apple-converted-space">  </span>},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>name:'Australia',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>labelLat:-25, labelLon:134,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>poly:[</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-15,130],[-13,136],[-12,142],[-15,145],[-18,147],[-22,150],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-28,154],[-34,151],[-38,147],[-38,140],[-35,137],[-32,134],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-32,124],[-26,114],[-22,114],[-18,122],[-15,130]</p>
+<p class="p1"><span class="Apple-converted-space">    </span>]</p>
+<p class="p1"><span class="Apple-converted-space">  </span>},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>name:'Antarctica',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>labelLat:-82, labelLon:0,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>poly:[</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-72,-180],[-68,-140],[-65,-100],[-68,-60],[-72,-30],[-75,0],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-72,30],[-68,60],[-65,100],[-68,140],[-72,180],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[-90,180],[-90,-180],[-72,-180]</p>
+<p class="p1"><span class="Apple-converted-space">    </span>]</p>
+<p class="p1"><span class="Apple-converted-space">  </span>},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>name:'Greenland',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>labelLat:72, labelLon:-42,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>poly:[</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[76,-72],[83,-50],[83,-30],[80,-18],[75,-18],[72,-22],[70,-26],</p>
+<p class="p1"><span class="Apple-converted-space">      </span>[68,-28],[65,-38],[64,-50],[66,-58],[70,-58],[74,-58],[76,-72]</p>
+<p class="p1"><span class="Apple-converted-space">    </span>]</p>
+<p class="p1"><span class="Apple-converted-space">  </span>},</p>
+<p class="p1">];</p>
+<p class="p2"><br></p>
+<p class="p2"><br></p>
+<p class="p1">function project(lat,lon){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const phi=(90-lat)*Math.PI/180,theta=(lon+180)*Math.PI/180;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>let x3=-Math.sin(phi)*Math.cos(theta),y3=Math.cos(phi),z3=Math.sin(phi)*Math.sin(theta);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const cY=Math.cos(globeRotY),sY=Math.sin(globeRotY);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>let x2=x3*cY+z3*sY,z2=-x3*sY+z3*cY;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const cX=Math.cos(globeRotX),sX=Math.sin(globeRotX);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>let y2=y3*cX-z2*sX,z4=y3*sX+z2*cX;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return{x:x2,y:y2,z4,visible:z4&gt;0};</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function toXY(p,cx,cy,R){return[cx+p.x*R, cy-p.y*R];}</p>
+<p class="p2"><br></p>
+<p class="p1">const cities=[</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Aurenvast', state:'Arakeil', <span class="Apple-converted-space">  </span>capital:false, mx:-0.28,my:0.62},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Morethian', state:'Vorthane',<span class="Apple-converted-space">  </span>capital:false, mx:0.28, my:0.55},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Drakenholm',state:'Delmurath', capital:false, mx:0.7,<span class="Apple-converted-space">  </span>my:0.35},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Solverath', state:'Ossivane',<span class="Apple-converted-space">  </span>capital:false, mx:0.25, my:-0.38},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Coldspire', state:'Caldris', <span class="Apple-converted-space">  </span>capital:false, mx:-0.72,my:-0.22},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Greenmere', state:'Nelmara', <span class="Apple-converted-space">  </span>capital:true,<span class="Apple-converted-space">  </span>mx:-0.22,my:0.08},</p>
+<p class="p1">];</p>
+<p class="p2"><br></p>
+<p class="p1">const tip=document.getElementById('tooltip');</p>
+<p class="p1">canvas.addEventListener('mousemove',e=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(mode!=='map'){tip.style.display='none';return;}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const sc=Math.min(canvas.width,canvas.height)*0.42;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>let hit=false;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>cities.forEach(c=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const sx=canvas.width/2+c.mx*sc,sy=canvas.height/2-c.my*sc;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(Math.hypot(e.clientX-sx,e.clientY-sy)&lt;20){</p>
+<p class="p1"><span class="Apple-converted-space">      </span>tip.style.display='block';tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-8)+'px';</p>
+<p class="p1"><span class="Apple-converted-space">      </span>tip.innerHTML='&lt;b&gt;'+c.name+'&lt;/b&gt;'+(c.capital?' 👑':'')+'&lt;br&gt;&lt;span style="color:#66bb88;font-size:11px"&gt;'+c.state+(c.capital?' · Capital':'')+'&lt;/span&gt;';</p>
+<p class="p1"><span class="Apple-converted-space">      </span>hit=true;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(!hit)tip.style.display='none';</p>
+<p class="p1">});</p>
+<p class="p2"><br></p>
+<p class="p1">const stars=[];</p>
+<p class="p1">for(let i=0;i&lt;280;i++)stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.5+0.3,a:Math.random()*0.9+0.15});</p>
+<p class="p2"><br></p>
+<p class="p1">const states=[</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Arakeil',<span class="Apple-converted-space">  </span>pts:[[-1.1,0.82],[-0.78,0.97],[-0.3,0.91],[-0.1,0.65],[-0.22,0.44],[-0.55,0.38],[-0.88,0.36],[-1.08,0.52]],col:'#1a5c30',lx:-0.6,ly:0.68},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Vorthane', pts:[[-0.1,0.65],[-0.3,0.91],[0.15,0.96],[0.5,0.82],[0.75,0.58],[0.55,0.32],[0.1,0.26],[-0.05,0.3],[-0.22,0.44]],col:'#215e28',lx:0.25,ly:0.68},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Delmurath',pts:[[0.5,0.82],[0.75,0.58],[0.95,0.28],[1.08,0.0],[0.88,-0.38],[0.65,-0.22],[0.44,0.08],[0.55,0.32]],col:'#1e6635',lx:0.78,ly:0.22},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Ossivane', pts:[[0.1,0.26],[0.44,0.08],[0.65,-0.22],[0.88,-0.38],[0.5,-0.78],[0.0,-0.82],[-0.3,-0.6],[-0.08,-0.18]],col:'#174f26',lx:0.32,ly:-0.32},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Caldris',<span class="Apple-converted-space">  </span>pts:[[-1.08,0.52],[-0.88,0.36],[-0.55,0.38],[-0.08,-0.18],[-0.3,-0.6],[-0.65,-0.72],[-0.98,-0.48],[-1.1,0.0]],col:'#1b5c2e',lx:-0.65,ly:-0.1},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{name:'Nelmara',<span class="Apple-converted-space">  </span>pts:[[-0.55,0.38],[-0.22,0.44],[-0.05,0.3],[0.1,0.26],[-0.08,-0.18],[-0.3,-0.6],[-0.65,-0.72],[-0.88,0.36]],col:'#266b3a',lx:-0.28,ly:0.08},</p>
+<p class="p1">];</p>
+<p class="p2"><br></p>
+<p class="p1">const forestPts=[];</p>
+<p class="p1">[[-0.8,0.7,22],[-0.55,0.57,18],[-0.4,0.75,15],[0.15,0.72,20],[0.38,0.6,16],[0.0,0.5,15],</p>
+<p class="p1"><span class="Apple-converted-space"> </span>[0.7,0.45,18],[0.75,0.1,14],[0.6,-0.05,12],[-0.25,0.22,25],[-0.1,0.08,22],[-0.38,-0.05,20],</p>
+<p class="p1"><span class="Apple-converted-space"> </span>[-0.18,-0.22,16],[-0.75,-0.05,18],[-0.88,0.22,15],[-0.6,-0.28,14],[0.22,-0.35,16],[0.38,-0.5,13],[-0.1,-0.5,15]</p>
+<p class="p1">].forEach(([fcx,fcy,n])=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">  </span>for(let i=0;i&lt;n;i++){const a=Math.random()*Math.PI*2,d=Math.random()*0.16;forestPts.push({x:fcx+Math.cos(a)*d,y:fcy+Math.sin(a)*d,s:0.016+Math.random()*0.01,g:Math.random()});}</p>
+<p class="p1">});</p>
+<p class="p2"><br></p>
+<p class="p1">const mtnPts=[[-0.9,0.86],[-0.72,0.93],[0.35,0.91],[0.62,0.76],[0.98,0.16],[1.02,-0.2],[0.56,-0.73],[-0.56,-0.69],[-1.03,-0.3],[-1.08,0.22]];</p>
+<p class="p2"><br></p>
+<p class="p1">function mapXY(mx,my){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const sc=Math.min(canvas.width,canvas.height)*0.42;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return[canvas.width/2+mx*sc,canvas.height/2-my*sc];</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p2"><br></p>
+<p class="p1">function draw(){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>mode=zoom&lt;1.75?'map':'globe';</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.clearRect(0,0,canvas.width,canvas.height);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.fillStyle='#000616';ctx.fillRect(0,0,canvas.width,canvas.height);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(mode==='globe'){drawStars();drawGlobe();}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>else drawMap();</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function drawStars(){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>stars.forEach(s=&gt;{ctx.beginPath();ctx.arc(s.x*canvas.width,s.y*canvas.height,s.r,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,'+s.a+')';ctx.fill();});</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function drawGlobe(){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const cx=canvas.width/2,cy=canvas.height/2;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const R=Math.min(canvas.width,canvas.height)*0.36;</p>
+<p class="p2"><br></p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const atm=ctx.createRadialGradient(cx,cy,R*0.88,cx,cy,R*1.22);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>atm.addColorStop(0,'rgba(40,180,110,0.2)');atm.addColorStop(1,'rgba(0,0,0,0)');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.beginPath();ctx.arc(cx,cy,R*1.22,0,Math.PI*2);ctx.fillStyle=atm;ctx.fill();</p>
+<p class="p2"><br></p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const oc=ctx.createRadialGradient(cx-R*0.28,cy-R*0.28,R*0.05,cx,cy,R);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>oc.addColorStop(0,'#2080b8');oc.addColorStop(0.6,'#0e4878');oc.addColorStop(1,'#071e38');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fillStyle=oc;ctx.fill();</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();</p>
+<p class="p2"><br></p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const contColors={</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'North America':'#3a7a30',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'South America':'#4a8a28',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'Europe':'#5a8a22',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'Africa':'#6a8820',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'Asia':'#4a7825',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'Australia':'#7a8825',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'Antarctica':'#cce8f8',</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'Greenland':'#c8dff0',</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>continentShapes.forEach(cont=&gt;{</p>
+<p class="p2"><span class="Apple-converted-space">   </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>let anyVisible=false;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>cont.poly.forEach(([lat,lon])=&gt;{if(project(lat,lon).visible)anyVisible=true;});</p>
+<p class="p2"><span class="Apple-converted-space">    </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const ctr=project(cont.labelLat,cont.labelLon);</p>
+<p class="p2"><br></p>
+<p class="p2"><span class="Apple-converted-space">    </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.beginPath();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>let started=false;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>cont.poly.forEach(([lat,lon])=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const p=project(lat,lon);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const[sx,sy]=toXY(p,cx,cy,R);</p>
+<p class="p2"><span class="Apple-converted-space">      </span></p>
+<p class="p1"><span class="Apple-converted-space">      </span>if(!started){ctx.moveTo(sx,sy);started=true;}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>else ctx.lineTo(sx,sy);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>});</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.closePath();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle=contColors[cont.name]||'#4a7a30';</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fill();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p2"><br></p>
+<p class="p2"><span class="Apple-converted-space">  </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const pandora=[[15,-160],[18,-155],[14,-150],[10,-148],[6,-152],[8,-158]];</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.beginPath();let first=true;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>pandora.forEach(([lat,lon])=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const p=project(lat,lon);const[sx,sy]=toXY(p,cx,cy,R);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>first?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);first=false;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.closePath();ctx.fillStyle='rgba(60,210,100,0.95)';ctx.fill();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.strokeStyle='#afffcc';ctx.lineWidth=2;ctx.stroke();</p>
+<p class="p2"><br></p>
+<p class="p2"><span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=0.7;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>for(let lat=-75;lat&lt;=75;lat+=30){ctx.beginPath();let mv=true;for(let lon=-180;lon&lt;=180;lon+=4){const p=project(lat,lon);if(p.visible){const[sx,sy]=toXY(p,cx,cy,R);mv?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);mv=false;}}ctx.stroke();}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>for(let lon=-180;lon&lt;=180;lon+=30){ctx.beginPath();let mv=true;for(let lat=-85;lat&lt;=85;lat+=4){const p=project(lat,lon);if(p.visible){const[sx,sy]=toXY(p,cx,cy,R);mv?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);mv=false;}}ctx.stroke();}</p>
+<p class="p2"><br></p>
+<p class="p2"><span class="Apple-converted-space">  </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const sh=ctx.createRadialGradient(cx-R*0.32,cy-R*0.38,0,cx,cy,R);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>sh.addColorStop(0,'rgba(255,255,255,0.22)');sh.addColorStop(0.45,'rgba(255,255,255,0.04)');sh.addColorStop(1,'rgba(0,0,0,0.42)');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.fillStyle=sh;ctx.fillRect(cx-R,cy-R,R*2,R*2);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.restore();</p>
+<p class="p2"><br></p>
+<p class="p2"><span class="Apple-converted-space">  </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.strokeStyle='rgba(120,230,170,0.28)';ctx.lineWidth=1.5;ctx.stroke();</p>
+<p class="p2"><br></p>
+<p class="p2"><span class="Apple-converted-space">  </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>continentShapes.forEach(cont=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const p=project(cont.labelLat,cont.labelLon);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(!p.visible)return;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const[sx,sy]=toXY(p,cx,cy,R);</p>
+<p class="p2"><span class="Apple-converted-space">  </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(Math.hypot(sx-cx,sy-cy)&gt;R*0.98)return;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.textAlign='center';</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.font='bold 11px Georgia';</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle='rgba(0,0,0,0.55)';</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillText(cont.name,sx+1,sy+1);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle='rgba(220,255,220,0.88)';</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.shadowColor='#004400';ctx.shadowBlur=4;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillText(cont.name,sx,sy);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.shadowBlur=0;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p2"><br></p>
+<p class="p2"><span class="Apple-converted-space">  </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const pp=project(12,-155);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(pp.visible){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const[sx,sy]=toXY(pp,cx,cy,R);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.textAlign='center';ctx.font='bold 14px Georgia';</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillText('✦ PANDORA ✦',sx+1,sy-14);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle='#7fffd4';ctx.shadowColor='#00ffaa';ctx.shadowBlur=12;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillText('✦ PANDORA ✦',sx,sy-15);ctx.shadowBlur=0;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function drawMap(){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.fillStyle='#06141e';ctx.fillRect(0,0,canvas.width,canvas.height);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>states.forEach(s=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.beginPath();s.pts.forEach((p,i)=&gt;{const[x,y]=mapXY(p[0],p[1]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.closePath();ctx.fillStyle=s.col;ctx.fill();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.strokeStyle='#55ee99';ctx.lineWidth=1.4;ctx.stroke();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>forestPts.forEach(t=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const[tx,ty]=mapXY(t.x,t.y);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const sc=Math.min(canvas.width,canvas.height)*0.42,sz=t.s*sc,g=Math.floor(t.g*45);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.beginPath();ctx.moveTo(tx,ty-sz*1.8);ctx.lineTo(tx+sz,ty+sz*0.4);ctx.lineTo(tx-sz,ty+sz*0.4);ctx.closePath();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle='rgb('+(18+g)+','+(78+g)+','+(28+g)+')';ctx.fill();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.beginPath();ctx.moveTo(tx,ty-sz*2.9);ctx.lineTo(tx+sz*0.7,ty-sz*1.2);ctx.lineTo(tx-sz*0.7,ty-sz*1.2);ctx.closePath();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle='rgb('+(12+g)+','+(60+g)+','+(22+g)+')';ctx.fill();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle='#5c3d1a';ctx.fillRect(tx-sz*0.15,ty+sz*0.4,sz*0.3,sz*0.6);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>[</p>
+<p class="p1"><span class="Apple-converted-space">    </span>[[-0.7,0.65],[-0.5,0.4],[-0.28,0.15],[-0.05,-0.1],[0.2,-0.45],[0.42,-0.68]],</p>
+<p class="p1"><span class="Apple-converted-space">    </span>[[0.55,0.6],[0.38,0.35],[0.22,0.1],[0.12,-0.22]],</p>
+<p class="p1"><span class="Apple-converted-space">    </span>[[-0.9,0.3],[-0.72,0.1],[-0.55,-0.2],[-0.38,-0.45],[-0.18,-0.62]]</p>
+<p class="p1"><span class="Apple-converted-space">  </span>].forEach(rpts=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.beginPath();rpts.forEach((p,i)=&gt;{const[x,y]=mapXY(p[0],p[1]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.strokeStyle='rgba(40,130,200,0.85)';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>mtnPts.forEach(m=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const[mx2,my2]=mapXY(m[0],m[1]);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const sc=Math.min(canvas.width,canvas.height)*0.42,sz=0.033*sc;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.beginPath();ctx.moveTo(mx2,my2-sz*2);ctx.lineTo(mx2+sz,my2+sz*0.3);ctx.lineTo(mx2-sz,my2+sz*0.3);ctx.closePath();ctx.fillStyle='#5a5a48';ctx.fill();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.beginPath();ctx.moveTo(mx2,my2-sz*2);ctx.lineTo(mx2+sz*0.42,my2-sz*1.1);ctx.lineTo(mx2-sz*0.42,my2-sz*1.1);ctx.closePath();ctx.fillStyle='#ddeeff';ctx.fill();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>cities.forEach(c=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const[cx2,cy2]=mapXY(c.mx,c.my);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const r=c.capital?11:7;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.beginPath();ctx.arc(cx2,cy2,r*2.6,0,Math.PI*2);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle=c.capital?'rgba(130,110,55,0.5)':'rgba(80,70,45,0.4)';ctx.fill();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const count=c.capital?10:6;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>for(let i=0;i&lt;count;i++){</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const a=(i/count)*Math.PI*2,dist=r*(0.5+Math.random()*0.65);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const bx=cx2+Math.cos(a)*dist,by=cy2+Math.sin(a)*dist;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const bw=3+Math.random()*3,bh=6+Math.random()*12;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>ctx.fillStyle=c.capital?'#3a5232':'#2a3828';ctx.fillRect(bx-bw/2,by-bh,bw,bh);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>ctx.fillStyle=c.capital?'#ddbb44':'#778855';ctx.fillRect(bx-bw/2-0.5,by-bh-1.5,bw+1,2.5);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>if(bh&gt;9){ctx.fillStyle='rgba(255,255,150,0.75)';for(let w=0;w&lt;2;w++)ctx.fillRect(bx-0.8,(by-bh*0.75)+w*4.5,1.6,1.8);}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(c.capital){</p>
+<p class="p1"><span class="Apple-converted-space">      </span>ctx.fillStyle='#4a6640';ctx.fillRect(cx2-3,cy2-26,6,26);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>ctx.beginPath();ctx.moveTo(cx2,cy2-34);ctx.lineTo(cx2+4,cy2-26);ctx.lineTo(cx2-4,cy2-26);ctx.closePath();ctx.fillStyle='#ddcc44';ctx.fill();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.beginPath();ctx.arc(cx2,cy2,c.capital?5.5:3.5,0,Math.PI*2);ctx.fillStyle=c.capital?'#ffdd55':'#aaddff';ctx.fill();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(c.capital){ctx.beginPath();ctx.arc(cx2,cy2,9,0,Math.PI*2);ctx.strokeStyle='rgba(255,220,80,0.65)';ctx.lineWidth=1.8;ctx.stroke();}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.textAlign='center';</p>
+<p class="p1"><span class="Apple-converted-space">  </span>states.forEach(s=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const[lx,ly]=mapXY(s.lx,s.ly);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.font='bold 12px Georgia';</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillText(s.name.toUpperCase(),lx+1,ly+1);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle='#aaffdd';ctx.shadowColor='#00bb66';ctx.shadowBlur=7;ctx.fillText(s.name.toUpperCase(),lx,ly);ctx.shadowBlur=0;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.font='11px Georgia';</p>
+<p class="p1"><span class="Apple-converted-space">  </span>cities.forEach(c=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const[cx2,cy2]=mapXY(c.mx,c.my);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillText(c.name+(c.capital?' ★':''),cx2+1,cy2+25);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>ctx.fillStyle=c.capital?'#ffdd55':'#ccffee';ctx.fillText(c.name+(c.capital?' ★':''),cx2,cy2+24);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.font='bold 22px Georgia';</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillText('✦<span class="Apple-converted-space">  </span>PANDORA<span class="Apple-converted-space">  </span>✦',canvas.width/2+1,38);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ctx.fillStyle='#7fffd4';ctx.shadowColor='#00ffaa';ctx.shadowBlur=16;ctx.fillText('✦<span class="Apple-converted-space">  </span>PANDORA<span class="Apple-converted-space">  </span>✦',canvas.width/2,37);ctx.shadowBlur=0;</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">draw();</p>
+<p class="p1">setInterval(()=&gt;{if(autoRot&amp;&amp;!dragging&amp;&amp;mode==='globe'){globeRotY+=0.003;draw();}},30);</p>
+<p class="p1">&lt;/script&gt;</p>
+<p class="p1">&lt;/body&gt;</p>
+<p class="p1">&lt;/html&gt;</p>
+</body>
+</html>
